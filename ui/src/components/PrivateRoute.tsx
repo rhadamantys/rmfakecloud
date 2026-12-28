@@ -15,11 +15,12 @@ export const PrivateRoute = ({
   roles,
   ...rest
 }: RouteProp) => {
-  const { state:{user}, dispatch } = useAuthState(); //read the values of loading and errorMessage from context
+  const { state:{user, loading}, dispatch } = useAuthState();
   return (
     <Route
       {...rest}
       render={(props) => {
+        if (loading) return null;
         if (!user) {
           // not logged in so redirect to login page with the return url
           return (

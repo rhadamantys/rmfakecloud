@@ -37,6 +37,8 @@ func (app *ReactAppWrapper) RegisterRoutes(router *gin.Engine) {
 	r := router.Group("/ui/api")
 	r.POST("register", app.register)
 	r.POST("login", app.login)
+	r.GET("oidc/login", app.oidcLogin)
+	r.GET("oidc/callback", app.oidcCallback)
 	r.GET("logout", func(c *gin.Context) {
 		c.SetCookie(cookieName, "/", -1, "", "", false, true)
 		c.Status(http.StatusOK)
@@ -47,6 +49,7 @@ func (app *ReactAppWrapper) RegisterRoutes(router *gin.Engine) {
 	auth.HEAD("/", func(c *gin.Context) {
 		c.Status(http.StatusOK)
 	})
+	auth.GET("oidc/session", app.oidcSession)
 	auth.GET("sync", func(c *gin.Context) {
 		uid := userID(c)
 		br := c.GetString(browserIDContextKey)

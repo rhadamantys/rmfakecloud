@@ -1,12 +1,14 @@
 package ui
 
 import (
+	"context"
 	"io"
 	"io/fs"
 	"net/http"
 	"path"
 	"time"
 
+	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/ddvk/rmfakecloud/internal/app/hub"
 	"github.com/ddvk/rmfakecloud/internal/app/passcodestore"
 	"github.com/ddvk/rmfakecloud/internal/common"
@@ -18,6 +20,7 @@ import (
 	"github.com/ddvk/rmfakecloud/internal/ui/viewmodel"
 	webui "github.com/ddvk/rmfakecloud/ui"
 	"github.com/gin-gonic/gin"
+	"golang.org/x/oauth2"
 )
 
 type backend interface {
@@ -77,6 +80,8 @@ type ReactAppWrapper struct {
 	backends      map[common.SyncVersion]backend
 	roomManager   *screenshare.RoomManager
 	mqtt          mqttBridge
+	oidcProvider  *oidc.Provider
+	oidcConfig    *oauth2.Config
 }
 
 // hack for serving index.html on /
@@ -120,6 +125,14 @@ func New(cfg *config.Config,
 		},
 		roomManager: roomManager,
 		mqtt:        mqttBroker,
+	}
+	if cfg.OIDCIssuer != "" && cfg.OIDCClientID != "" && cfg.OIDCClientSecret != "" && cfg.OIDCRedirectURL != "" {
+		provider, err := oidc.NewProvider(context.Background(), cfg.OIDCIssuer)
+		if err != nil {
+			panic("OIDC discovery failed: " + err.Error())
+		}
+		staticWrapper.oidcProvider = provider
+		staticWrapper.oidcConfig = &oauth2.Config{ClientID: cfg.OIDCClientID, ClientSecret: cfg.OIDCClientSecret, Endpoint: provider.Endpoint(), RedirectURL: cfg.OIDCRedirectURL, Scopes: []string{oidc.ScopeOpenID, "profile", "email"}}
 	}
 	return &staticWrapper
 }

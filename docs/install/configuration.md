@@ -13,6 +13,17 @@ The configuration is made through environment variables.
 | `RM_TRUST_PROXY`  | Trust the proxy for client ip addresses (X-Forwarded-For/X-Real-IP) default false |
 | `HASH_SCHEMA_VERSION` | Hash tree schema version: "3" or "4" (default: 3) |
 
+## OpenID Connect login
+
+Set all four variables to enable OIDC login. Configure the Authentik OAuth2/OpenID provider with the exact redirect URI from `OIDC_REDIRECT_URL`, typically `https://rmfakecloud.example.com/ui/api/oidc/callback`. The provider must return a verified email address matching an existing rmfakecloud account.
+
+| Variable | Description |
+|---|---|
+| `OIDC_ISSUER_URL` | OIDC issuer URL from the Authentik provider (not the discovery URL) |
+| `OIDC_CLIENT_ID` | Authentik OAuth2 provider client ID |
+| `OIDC_CLIENT_SECRET` | Authentik OAuth2 provider client secret |
+| `OIDC_REDIRECT_URL` | Public callback URL registered in Authentik |
+
 ## Handwriting recognition
 
 To use the handwriting recognition feature, you need first to create a free account on <https://developer.myscript.com/> (up to 2000 free recognitions per month).

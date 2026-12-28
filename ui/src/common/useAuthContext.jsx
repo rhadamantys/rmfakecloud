@@ -1,4 +1,5 @@
-import React, { useReducer } from "react";
+import React, { useEffect, useReducer } from "react";
+import apiService from "../services/api.service";
 
 let user = localStorage.getItem("currentUser")
   ? JSON.parse(localStorage.getItem("currentUser"))
@@ -6,7 +7,7 @@ let user = localStorage.getItem("currentUser")
 
 export const initialState = {
   user: "" || user,
-  loading: false,
+  loading: !user,
   errorMessage: null,
 };
 const AuthStateContext = React.createContext();
@@ -22,6 +23,12 @@ export function useAuthState() {
 
 export const AuthProvider = ({ children }) => {
   const [state, dispatch] = useReducer(authReducer, initialState);
+  useEffect(() => {
+    if (state.user) return;
+    apiService.oidcSession()
+      .then((user) => dispatch({ type: "LOGIN_SUCCESS", payload: { user } }))
+      .catch(() => dispatch({ type: "AUTH_READY" }));
+  }, [state.user]);
 
   return (
     <AuthStateContext.Provider value={{ state, dispatch }}>
@@ -55,6 +62,8 @@ function authReducer(initialState, action) {
         loading: false,
         errorMessage: action.error,
       };
+    case "AUTH_READY":
+      return { ...initialState, user: null, loading: false };
 
     default:
       throw new Error(`Unhandled action type: ${action.type}`);

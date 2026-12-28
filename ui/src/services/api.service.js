@@ -33,6 +33,17 @@ class ApiServices {
         return user;
       });
   }
+  oidcSession() {
+    return fetch(`${constants.ROOT_URL}/oidc/session`, { method: "GET" })
+      .then((r) => {
+        if (!r.ok) throw new Error("No OIDC session");
+        return r.json();
+      })
+      .then((user) => {
+        localStorage.setItem("currentUser", JSON.stringify(user));
+        return user;
+      });
+  }
   logout() {
     removeUser();
     fetch(`${constants.ROOT_URL}/logout`);

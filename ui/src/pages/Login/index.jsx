@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useHistory } from "react-router-dom";
 import { Button, Form } from "react-bootstrap";
 
@@ -14,6 +14,7 @@ const Login = () => {
 
   const { state, dispatch } = useAuthState(); //read the values of loading and errorMessage from context
   const { errorMessage, loading } = state;
+  useEffect(() => { if (state.user) history.replace("/"); }, [state.user, history]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -31,6 +32,7 @@ const Login = () => {
     <div className={styles.container}>
       <div className={styles.formContainer}>
         {errorMessage ? <p className={styles.error}>{errorMessage}</p> : null}
+        <Button className="mb-3" onClick={() => { window.location.href = "/ui/api/oidc/login"; }}>Login with Authentik</Button>
 
         <Form>
           <Form.Group className="mb-3">

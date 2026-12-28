@@ -54,6 +54,7 @@ func (app *ReactAppWrapper) authMiddleware() gin.HandlerFunc {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "missing or incorrect token"})
 			return
 		}
+		c.Set("webClaims", claims)
 
 		scopes := strings.Fields(claims.Scopes)
 		c.Set(backendVersionKey, common.Sync10)

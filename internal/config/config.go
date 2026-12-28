@@ -48,6 +48,10 @@ const (
 	// auth
 	envJWTSecretKey     = "JWT_SECRET_KEY"
 	envRegistrationOpen = "OPEN_REGISTRATION"
+	envOIDCIssuer       = "OIDC_ISSUER_URL"
+	envOIDCClientID     = "OIDC_CLIENT_ID"
+	envOIDCClientSecret = "OIDC_CLIENT_SECRET"
+	envOIDCRedirectURL  = "OIDC_REDIRECT_URL"
 
 	// envSMTPServer the mail server
 	envSMTPServer = "RM_SMTP_SERVER"
@@ -85,8 +89,8 @@ const (
 
 // Config config
 type Config struct {
-	Port              string
-	StorageURL        string
+	Port       string
+	StorageURL string
 	//only https
 	CloudHost         string
 	DataDir           string
@@ -103,6 +107,10 @@ type Config struct {
 	HWRHost           string
 	HTTPSCookie       bool
 	TrustProxy        bool
+	OIDCIssuer        string
+	OIDCClientID      string
+	OIDCClientSecret  string
+	OIDCRedirectURL   string
 	MQTTPort          string
 	ICEServers        []interface{}
 	HashSchemaVersion string
@@ -281,6 +289,10 @@ func FromEnv() *Config {
 		HWRHost:           os.Getenv(envHwrHost),
 		HTTPSCookie:       httpsCookie,
 		TrustProxy:        trustProxy,
+		OIDCIssuer:        os.Getenv(envOIDCIssuer),
+		OIDCClientID:      os.Getenv(envOIDCClientID),
+		OIDCClientSecret:  os.Getenv(envOIDCClientSecret),
+		OIDCRedirectURL:   os.Getenv(envOIDCRedirectURL),
 		MQTTPort:          mqttPort,
 		ICEServers:        iceServers,
 		HashSchemaVersion: hashSchemaVersion,
