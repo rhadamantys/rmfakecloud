@@ -3,6 +3,7 @@ package ui
 import (
 	"crypto/rand"
 	"encoding/base64"
+	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -20,6 +21,18 @@ const (
 	oidcStateCookie = ".rmfakecloud_oidc_state"
 	oidcNonceCookie = ".rmfakecloud_oidc_nonce"
 )
+
+func isIPHost(host string) bool {
+	if parsedHost, _, err := net.SplitHostPort(host); err == nil {
+		host = parsedHost
+	}
+	host = strings.Trim(host, "[]")
+	return net.ParseIP(host) != nil || strings.EqualFold(host, "localhost")
+}
+
+func (app *ReactAppWrapper) oidcStatus(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{"enabled": app.oidcConfig != nil})
+}
 
 func randomOIDCValue() (string, error) {
 	b := make([]byte, 32)

@@ -44,6 +44,11 @@ class ApiServices {
         return user;
       });
   }
+  oidcEnabled() {
+    return fetch(`${constants.ROOT_URL}/oidc/status`)
+      .then((r) => r.ok ? r.json() : { enabled: false })
+      .then((status) => status.enabled);
+  }
   logout() {
     removeUser();
     fetch(`${constants.ROOT_URL}/logout`);

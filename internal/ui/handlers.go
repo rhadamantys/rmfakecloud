@@ -87,6 +87,10 @@ func (app *ReactAppWrapper) register(c *gin.Context) {
 }
 
 func (app *ReactAppWrapper) login(c *gin.Context) {
+	if app.oidcConfig != nil && !isIPHost(c.Request.Host) {
+		c.AbortWithStatus(http.StatusForbidden)
+		return
+	}
 	var form viewmodel.LoginForm
 	if err := c.ShouldBindJSON(&form); err != nil {
 		log.Error(uiLogger, err)
