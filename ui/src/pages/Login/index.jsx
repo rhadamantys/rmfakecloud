@@ -20,6 +20,11 @@ const Login = () => {
   useEffect(() => {
     apiService.oidcEnabled().then(setOidcStatus).finally(() => setOidcStatusLoading(false));
   }, []);
+  useEffect(() => {
+    if (!oidcStatusLoading && oidcStatus.enabled && !oidcStatus.local_login_allowed && !state.user) {
+      window.location.replace("/ui/api/oidc/login");
+    }
+  }, [oidcStatusLoading, oidcStatus, state.user]);
   useEffect(() => { if (state.user) history.replace("/"); }, [state.user, history]);
 
   const showLocalLogin = oidcStatus.local_login_allowed;
@@ -40,7 +45,8 @@ const Login = () => {
     <div className={styles.container}>
       <div className={styles.formContainer}>
         {errorMessage ? <p className={styles.error}>{errorMessage}</p> : null}
-        {!oidcStatusLoading && oidcStatus.enabled && <Button className="mb-3" onClick={() => { window.location.href = "/ui/api/oidc/login"; }}>Login with OIDC Provider</Button>}
+        {!oidcStatusLoading && oidcStatus.enabled && oidcStatus.local_login_allowed && <Button className="mb-3" onClick={() => { window.location.href = "/ui/api/oidc/login"; }}>Login with OIDC Provider</Button>}
+        {!oidcStatusLoading && oidcStatus.enabled && !oidcStatus.local_login_allowed && <p>Weiterleitung zu Authentik …</p>}
 
         {!oidcStatusLoading && showLocalLogin && <Form>
           <Form.Group className="mb-3">
