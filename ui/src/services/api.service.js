@@ -50,7 +50,7 @@ class ApiServices {
   }
   logout() {
     removeUser();
-    fetch(`${constants.ROOT_URL}/logout`);
+    window.location.replace(`${constants.ROOT_URL}/logout`);
   }
 
   upload(parent, files) {

@@ -9,6 +9,7 @@ type WebUserClaims struct {
 	Email     string
 	Scopes    string `json:"scopes,omitempty"`
 	Roles     []string
+	OIDC      bool `json:"oidc,omitempty"`
 	jwt.RegisteredClaims
 }
 

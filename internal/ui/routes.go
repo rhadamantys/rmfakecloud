@@ -40,10 +40,8 @@ func (app *ReactAppWrapper) RegisterRoutes(router *gin.Engine) {
 	r.GET("oidc/login", app.oidcLogin)
 	r.GET("oidc/callback", app.oidcCallback)
 	r.GET("oidc/status", app.oidcStatus)
-	r.GET("logout", func(c *gin.Context) {
-		c.SetCookie(cookieName, "/", -1, "", "", false, true)
-		c.Status(http.StatusOK)
-	})
+	r.GET("oidc/frontchannel-logout", app.oidcFrontchannelLogout)
+	r.GET("logout", app.logout)
 	//with authentication
 	auth := r.Group("")
 	auth.Use(app.authMiddleware())

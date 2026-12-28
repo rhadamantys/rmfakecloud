@@ -23,6 +23,9 @@ Set all four variables to enable OIDC login. Configure the Authentik OAuth2/Open
 | `OIDC_CLIENT_ID` | Authentik OAuth2 provider client ID |
 | `OIDC_CLIENT_SECRET` | Authentik OAuth2 provider client secret |
 | `OIDC_REDIRECT_URL` | Public callback URL registered in Authentik |
+| `OIDC_LOGOUT_URL` | Optional Authentik end-session URL. OIDC-authenticated users are redirected here when they log out. |
+
+For Authentik front-channel logout, set the provider's **Logout URI** to `https://<rmfakecloud-host>/ui/api/oidc/frontchannel-logout` and select **Front-channel** as the logout method. Authentik calls this endpoint during its browser logout flow to clear the rmfakecloud session.
 | `RM_FORCE_OIDC_LOGIN` | Set to `true` to disable local password login and require OIDC. Defaults to `false`, allowing both login methods when OIDC is configured. The container refuses to start if this is `true` but the OIDC settings are incomplete. |
 
 ## Handwriting recognition

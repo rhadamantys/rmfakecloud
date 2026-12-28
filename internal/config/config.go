@@ -52,6 +52,7 @@ const (
 	envOIDCClientID     = "OIDC_CLIENT_ID"
 	envOIDCClientSecret = "OIDC_CLIENT_SECRET"
 	envOIDCRedirectURL  = "OIDC_REDIRECT_URL"
+	envOIDCLogoutURL    = "OIDC_LOGOUT_URL"
 	envForceOIDCLogin   = "RM_FORCE_OIDC_LOGIN"
 
 	// envSMTPServer the mail server
@@ -112,6 +113,7 @@ type Config struct {
 	OIDCClientID      string
 	OIDCClientSecret  string
 	OIDCRedirectURL   string
+	OIDCLogoutURL     string
 	ForceOIDCLogin    bool
 	MQTTPort          string
 	ICEServers        []interface{}
@@ -296,6 +298,7 @@ func FromEnv() *Config {
 		OIDCClientID:      os.Getenv(envOIDCClientID),
 		OIDCClientSecret:  os.Getenv(envOIDCClientSecret),
 		OIDCRedirectURL:   os.Getenv(envOIDCRedirectURL),
+		OIDCLogoutURL:     os.Getenv(envOIDCLogoutURL),
 		ForceOIDCLogin:    forceOIDCLogin,
 		MQTTPort:          mqttPort,
 		ICEServers:        iceServers,

@@ -28,6 +28,25 @@ func (app *ReactAppWrapper) oidcStatus(c *gin.Context) {
 	})
 }
 
+// oidcFrontchannelLogout is called by Authentik in a hidden browser iframe.
+// It only clears the local cookie and does not require the cookie to be sent.
+func (app *ReactAppWrapper) oidcFrontchannelLogout(c *gin.Context) {
+	if app.oidcProvider == nil || app.cfg.OIDCIssuer == "" {
+		c.AbortWithStatus(http.StatusNotFound)
+		return
+	}
+	issuer := c.Query("iss")
+	if issuer == "" || issuer != app.cfg.OIDCIssuer {
+		c.AbortWithStatus(http.StatusBadRequest)
+		return
+	}
+	// Front-channel requests are cross-site iframe requests. Use Secure and
+	// SameSite=None so browsers that permit third-party cookies can apply it.
+	c.SetSameSite(http.SameSiteNoneMode)
+	c.SetCookie(cookieName, "", -1, "/", "", true, true)
+	c.Status(http.StatusOK)
+}
+
 func randomOIDCValue() (string, error) {
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {
@@ -137,7 +156,7 @@ func (app *ReactAppWrapper) setOIDCSession(c *gin.Context, user *model.User) {
 		scopes = isSync15Key
 	}
 	expiresAfter := 24 * time.Hour
-	claims := &WebUserClaims{UserID: user.ID, BrowserID: uuid.NewString(), Email: user.Email, Scopes: scopes, RegisteredClaims: jwt.RegisteredClaims{ExpiresAt: jwt.NewNumericDate(time.Now().Add(expiresAfter)), Issuer: "rmFake WEB", Audience: []string{WebUsage}}}
+	claims := &WebUserClaims{UserID: user.ID, BrowserID: uuid.NewString(), Email: user.Email, Scopes: scopes, OIDC: true, RegisteredClaims: jwt.RegisteredClaims{ExpiresAt: jwt.NewNumericDate(time.Now().Add(expiresAfter)), Issuer: "rmFake WEB", Audience: []string{WebUsage}}}
 	if user.IsAdmin {
 		claims.Roles = []string{AdminRole}
 	} else {
@@ -159,4 +178,22 @@ func (app *ReactAppWrapper) oidcSession(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, claims)
+}
+
+func (app *ReactAppWrapper) logout(c *gin.Context) {
+	isOIDC := false
+	if raw, err := c.Cookie(cookieName); err == nil {
+		claims := &WebUserClaims{}
+		if common.ClaimsFromToken(claims, raw, app.cfg.JWTSecretKey) == nil {
+			isOIDC = claims.OIDC
+		}
+	}
+	c.SetCookie(cookieName, "", -1, "/", "", app.cfg.HTTPSCookie, true)
+	useOIDCLogout := isOIDC || app.cfg.ForceOIDCLogin
+	log.Infof("logout: oidc_session=%t force_oidc=%t oidc_logout_url_configured=%t", isOIDC, app.cfg.ForceOIDCLogin, app.cfg.OIDCLogoutURL != "")
+	if useOIDCLogout && app.cfg.OIDCLogoutURL != "" {
+		http.Redirect(c.Writer, c.Request, app.cfg.OIDCLogoutURL, http.StatusFound)
+		return
+	}
+	http.Redirect(c.Writer, c.Request, "/login", http.StatusFound)
 }

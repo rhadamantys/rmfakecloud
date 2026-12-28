@@ -17,7 +17,6 @@ export async function loginUser(dispatch, loginPayload) {
   }
 }
 
-export async function logout(dispatch) {
-  await apiService.logout()
-  dispatch({ type: "LOGOUT" });
+export function logout() {
+  apiService.logout();
 }
