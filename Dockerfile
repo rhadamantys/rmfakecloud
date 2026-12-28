@@ -19,9 +19,11 @@ COPY --from=uibuilder /src/dist ./ui/dist
 #RUN apk add git
 RUN go generate ./... && CGO_ENABLED=0 go build -ldflags "-s -w -X main.version=${VERSION}" -o rmfakecloud-docker ./cmd/rmfakecloud/
 
-FROM scratch
+FROM python:3.12-slim-bookworm
 EXPOSE 3000
-ADD ./docker/rootfs.tar /
+RUN apt-get update && apt-get install -y --no-install-recommends libcairo2 \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir rmdocs==3.5.3
 COPY --from=gobuilder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=gobuilder /src/rmfakecloud-docker /
 ENTRYPOINT ["/rmfakecloud-docker"]

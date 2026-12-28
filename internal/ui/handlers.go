@@ -285,7 +285,11 @@ func (app *ReactAppWrapper) getDocument(c *gin.Context) {
 		c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s.rmdoc\"", docid))
 	}
 
-	c.DataFromReader(http.StatusOK, -1, "application/octet-stream", reader, nil)
+	contentType := "application/octet-stream"
+	if exportType == "pdf" {
+		contentType = "application/pdf"
+	}
+	c.DataFromReader(http.StatusOK, -1, contentType, reader, nil)
 }
 
 func (app *ReactAppWrapper) getDocumentMetadata(c *gin.Context) {
@@ -895,4 +899,3 @@ func (app *ReactAppWrapper) screenshareDeleteRoom(c *gin.Context) {
 	app.roomManager.DeleteAllForUser(uid)
 	c.Status(http.StatusNoContent)
 }
-

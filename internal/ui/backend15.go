@@ -1,12 +1,16 @@
 package ui
 
 import (
+	"bytes"
+	"fmt"
 	"io"
 
 	"github.com/ddvk/rmfakecloud/internal/app/hub"
 	"github.com/ddvk/rmfakecloud/internal/storage"
+	"github.com/ddvk/rmfakecloud/internal/storage/exporter"
 	"github.com/ddvk/rmfakecloud/internal/ui/viewmodel"
 	"github.com/google/uuid"
+	log "github.com/sirupsen/logrus"
 )
 
 type backend15 struct {
@@ -26,8 +30,32 @@ func (b *backend15) Export(uid, docid, exporttype string, opt storage.ExportOpti
 	if exporttype == "rmdoc" {
 		return b.blobHandler.ExportRmDoc(uid, docid)
 	}
+	if exporttype == "pdf" {
+		rmdoc, exportErr := b.blobHandler.ExportRmDoc(uid, docid)
+		if exportErr == nil {
+			defer rmdoc.Close()
+			r, err = exporter.RenderRmdoc(rmdoc)
+			if err == nil {
+				return r, nil
+			}
+			log.Warnf("rmdocs failed for sync15 document %s; using built-in renderer: %v", docid, err)
+		} else {
+			log.Warnf("could not export sync15 document %s for rmdocs: %v", docid, exportErr)
+		}
+	}
 	r, err = b.blobHandler.Export(uid, docid)
-	return
+	if err != nil || exporttype != "pdf" {
+		return r, err
+	}
+	defer r.Close()
+	pdf, err := io.ReadAll(r)
+	if err != nil {
+		return nil, fmt.Errorf("built-in PDF renderer failed: %w", err)
+	}
+	if len(pdf) < 5 || !bytes.Equal(pdf[:5], []byte("%PDF-")) {
+		return nil, fmt.Errorf("built-in renderer produced an empty or invalid PDF")
+	}
+	return io.NopCloser(bytes.NewReader(pdf)), nil
 }
 
 func (b *backend15) CreateDocument(uid, filename, parent string, stream io.Reader) (doc *storage.Document, err error) {

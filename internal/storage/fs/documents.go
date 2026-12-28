@@ -4,10 +4,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/url"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v4"
@@ -74,7 +77,15 @@ func (fs *FileSystemStorage) ExportDocument(uid, id, outputType string, exportOp
 
 	// exists and not older
 	if err == nil && !rawStat.ModTime().After(outStat.ModTime()) {
-		return os.Open(outputFilePath)
+		cached, openErr := os.Open(outputFilePath)
+		if openErr == nil {
+			if validPDF(cached) {
+				_, _ = cached.Seek(0, io.SeekStart)
+				return cached, nil
+			}
+			_ = cached.Close()
+		}
+		_ = os.Remove(outputFilePath)
 	}
 
 	size := rawStat.Size()
@@ -98,9 +109,27 @@ func (fs *FileSystemStorage) ExportDocument(uid, id, outputType string, exportOp
 		return nil, err
 	}
 
-	err = exporter.RenderRmapi(arch, outputFile)
+	// rmdocs renders reMarkable page versions that the original renderer does
+	// not support as faithfully. Keep the existing renderer as a fallback for
+	// older or otherwise unsupported documents.
+	if err = renderWithRmdocs(zipFilePath, outputFile); err != nil {
+		log.Warnf("rmdocs failed for %s; using built-in renderer: %v", sanitizedID, err)
+		if _, seekErr := outputFile.Seek(0, 0); seekErr != nil {
+			return nil, seekErr
+		}
+		if err = outputFile.Truncate(0); err != nil {
+			return nil, err
+		}
+		err = exporter.RenderRmapi(arch, outputFile)
+	}
 	if err != nil {
+		outputFile.Close()
 		return nil, err
+	}
+	if !validPDF(outputFile) {
+		outputFile.Close()
+		_ = os.Remove(outputFilePath)
+		return nil, errors.New("PDF renderer produced an empty or invalid PDF")
 	}
 
 	_, err = outputFile.Seek(0, 0)
@@ -110,6 +139,91 @@ func (fs *FileSystemStorage) ExportDocument(uid, id, outputType string, exportOp
 
 	return outputFile, nil
 
+}
+
+func renderWithRmdocs(inputPath string, output io.Writer) error {
+	command, err := exec.LookPath("rmdocs")
+	if err != nil {
+		return err
+	}
+	workDir, err := os.MkdirTemp("", "rmfakecloud-rmdocs-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(workDir)
+
+	inputCopy := filepath.Join(workDir, "document.rmdoc")
+	if err := copyFile(inputPath, inputCopy); err != nil {
+		return err
+	}
+	outDir := filepath.Join(workDir, "out")
+	if err := os.Mkdir(outDir, 0700); err != nil {
+		return err
+	}
+	cmd := exec.Command(command, inputCopy, outDir)
+	var stderr strings.Builder
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("rmdocs: %w: %s", err, strings.TrimSpace(stderr.String()))
+	}
+	var pdfs []string
+	err = filepath.WalkDir(outDir, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if !entry.IsDir() && strings.EqualFold(filepath.Ext(path), ".pdf") {
+			pdfs = append(pdfs, path)
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	if len(pdfs) != 1 {
+		return fmt.Errorf("rmdocs produced %d PDF files", len(pdfs))
+	}
+	f, err := os.Open(pdfs[0])
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	if !validPDF(f) {
+		return fmt.Errorf("rmdocs produced an empty or invalid PDF")
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return err
+	}
+	_, err = io.Copy(output, f)
+	return err
+}
+
+func validPDF(file *os.File) bool {
+	info, err := file.Stat()
+	if err != nil || info.Size() < 5 {
+		return false
+	}
+	var header [5]byte
+	if _, err := file.ReadAt(header[:], 0); err != nil {
+		return false
+	}
+	return string(header[:]) == "%PDF-"
+}
+
+func copyFile(source, destination string) error {
+	in, err := os.Open(source)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := os.Create(destination)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		out.Close()
+		return err
+	}
+	return out.Close()
 }
 
 // GetDocument Opens a document by id
