@@ -12,20 +12,17 @@ const Login = () => {
   let history = useHistory();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [oidcEnabled, setOidcEnabled] = useState(false);
+  const [oidcStatus, setOidcStatus] = useState({ enabled: false, local_login_allowed: true });
   const [oidcStatusLoading, setOidcStatusLoading] = useState(true);
 
   const { state, dispatch } = useAuthState(); //read the values of loading and errorMessage from context
   const { errorMessage, loading } = state;
   useEffect(() => {
-    apiService.oidcEnabled().then(setOidcEnabled).finally(() => setOidcStatusLoading(false));
+    apiService.oidcEnabled().then(setOidcStatus).finally(() => setOidcStatusLoading(false));
   }, []);
   useEffect(() => { if (state.user) history.replace("/"); }, [state.user, history]);
 
-  const hostname = window.location.hostname.replace(/^\[|\]$/g, "");
-  const isIPv4 = hostname.split(".").length === 4 && hostname.split(".").every((part) => /^\d+$/.test(part) && Number(part) <= 255);
-  const isLocalHost = isIPv4 || hostname.includes(":") || hostname.toLowerCase() === "localhost";
-  const showLocalLogin = !oidcEnabled || isLocalHost;
+  const showLocalLogin = oidcStatus.local_login_allowed;
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -43,7 +40,7 @@ const Login = () => {
     <div className={styles.container}>
       <div className={styles.formContainer}>
         {errorMessage ? <p className={styles.error}>{errorMessage}</p> : null}
-        {!oidcStatusLoading && oidcEnabled && <Button className="mb-3" onClick={() => { window.location.href = "/ui/api/oidc/login"; }}>Login with Authentik</Button>}
+        {!oidcStatusLoading && oidcStatus.enabled && <Button className="mb-3" onClick={() => { window.location.href = "/ui/api/oidc/login"; }}>Login with OIDC Provider</Button>}
 
         {!oidcStatusLoading && showLocalLogin && <Form>
           <Form.Group className="mb-3">

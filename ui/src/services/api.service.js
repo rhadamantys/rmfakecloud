@@ -46,8 +46,7 @@ class ApiServices {
   }
   oidcEnabled() {
     return fetch(`${constants.ROOT_URL}/oidc/status`)
-      .then((r) => r.ok ? r.json() : { enabled: false })
-      .then((status) => status.enabled);
+      .then((r) => r.ok ? r.json() : { enabled: false, local_login_allowed: true });
   }
   logout() {
     removeUser();

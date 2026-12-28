@@ -134,6 +134,9 @@ func New(cfg *config.Config,
 		staticWrapper.oidcProvider = provider
 		staticWrapper.oidcConfig = &oauth2.Config{ClientID: cfg.OIDCClientID, ClientSecret: cfg.OIDCClientSecret, Endpoint: provider.Endpoint(), RedirectURL: cfg.OIDCRedirectURL, Scopes: []string{oidc.ScopeOpenID, "profile", "email"}}
 	}
+	if cfg.ForceOIDCLogin && staticWrapper.oidcConfig == nil {
+		panic("RM_FORCE_OIDC_LOGIN requires all OIDC_* settings")
+	}
 	return &staticWrapper
 }
 

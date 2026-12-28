@@ -52,6 +52,7 @@ const (
 	envOIDCClientID     = "OIDC_CLIENT_ID"
 	envOIDCClientSecret = "OIDC_CLIENT_SECRET"
 	envOIDCRedirectURL  = "OIDC_REDIRECT_URL"
+	envForceOIDCLogin   = "RM_FORCE_OIDC_LOGIN"
 
 	// envSMTPServer the mail server
 	envSMTPServer = "RM_SMTP_SERVER"
@@ -111,6 +112,7 @@ type Config struct {
 	OIDCClientID      string
 	OIDCClientSecret  string
 	OIDCRedirectURL   string
+	ForceOIDCLogin    bool
 	MQTTPort          string
 	ICEServers        []interface{}
 	HashSchemaVersion string
@@ -244,6 +246,7 @@ func FromEnv() *Config {
 	}
 
 	trustProxy, _ := strconv.ParseBool(os.Getenv(envTrustProxy))
+	forceOIDCLogin, _ := strconv.ParseBool(os.Getenv(envForceOIDCLogin))
 
 	mqttPort := os.Getenv(envMQTTPort)
 	if mqttPort == "" {
@@ -293,6 +296,7 @@ func FromEnv() *Config {
 		OIDCClientID:      os.Getenv(envOIDCClientID),
 		OIDCClientSecret:  os.Getenv(envOIDCClientSecret),
 		OIDCRedirectURL:   os.Getenv(envOIDCRedirectURL),
+		ForceOIDCLogin:    forceOIDCLogin,
 		MQTTPort:          mqttPort,
 		ICEServers:        iceServers,
 		HashSchemaVersion: hashSchemaVersion,
@@ -388,6 +392,7 @@ General:
 	%s	Write logs to file
 	%s Send auth cookie only via https
 	%s	Trust the proxy for X-Forwarded-For/X-Real-IP (set only if behind a proxy)
+	%s	Disable local password login and require OIDC (default: false)
 	%s	Hash tree schema version: "3" or "4" (default: 3)
 
 MQTT (for screenshare):
@@ -425,6 +430,7 @@ myScript hwr (needs a developer account):
 		EnvLogFile,
 		envHTTPSCookie,
 		envTrustProxy,
+		envForceOIDCLogin,
 		envHashSchemaVersion,
 
 		envMQTTPort,

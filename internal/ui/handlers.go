@@ -87,7 +87,7 @@ func (app *ReactAppWrapper) register(c *gin.Context) {
 }
 
 func (app *ReactAppWrapper) login(c *gin.Context) {
-	if app.oidcConfig != nil && !isIPHost(c.Request.Host) {
+	if app.cfg.ForceOIDCLogin {
 		c.AbortWithStatus(http.StatusForbidden)
 		return
 	}
